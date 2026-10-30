@@ -30,6 +30,7 @@ import { serverLogger } from '@/lib/logger/server-logger';
 import { getPublicFolderFileTotals } from '@/services/folder/folder-public-stats';
 import { visibleAssetLifecycleCondition } from '@/services/media-core/canonical-media-persistence';
 import type { NavigationData } from './system.types';
+import { favoriteService } from '@/services/favorite/favorite.service';
 
 // Logger con contexto
 const navLogger = serverLogger.withContext('Navigation');
@@ -90,9 +91,10 @@ export async function getNavigationData(): Promise<NavigationData> {
 		navLogger.info(`🏷️ Encontradas ${tagsData.length} etiquetas`);
 
 		// Obtener conteos de imágenes y videos
-		const [imageCount, videoCount] = await Promise.all([
+		const [imageCount, videoCount, favoriteCounts] = await Promise.all([
 			db.select({ count: count() }).from(images).where(visibleAssetLifecycleCondition(images.assetId)),
 			db.select({ count: count() }).from(videos).where(visibleAssetLifecycleCondition(videos.assetId)),
+			favoriteService.getCountsByType(),
 		]);
 		const publicFolderTotals = await getPublicFolderFileTotals(foldersData.map((folder: { id: string }) => folder.id));
 
@@ -106,7 +108,7 @@ export async function getNavigationData(): Promise<NavigationData> {
 			totalCharacters: charactersData.length,
 			totalPlaces: placesData.length,
 			totalWorldItems: worldItemsData.length,
-			totalFavorites: 0,
+			totalFavorites: Object.values(favoriteCounts).reduce((total, value) => total + value, 0),
 			totalActivities: 0,
 			totalSize: 0,
 			totalViews: 0,

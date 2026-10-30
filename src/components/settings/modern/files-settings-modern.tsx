@@ -574,14 +574,13 @@ export function FilesSettingsModern({ defaultTab = 'folders' }: { defaultTab?: s
 						isLoading={createFolderMutation.isPending}
 						isProcessing={createFolderMutation.isPending}
 						onAddFolder={async (source) => {
-							try {
-								const name = source.relativePath.split('/').filter(Boolean).pop() || source.rootId;
-								await createFolderMutation.mutateAsync({ name, source });
-								toastService.success('Folder added successfully');
-								setShowFolderForm(false);
-							} catch (error) {
-								toastService.error('Could not add folder');
-							}
+							// Errors propagate to FolderForm, which shows them inline and keeps the dialog open.
+							const name = source.relativePath.split('/').filter(Boolean).pop() || source.rootId;
+							const folder = await createFolderMutation.mutateAsync({ name, source });
+							toastService.success('Folder added. Indexing started.');
+							setShowFolderForm(false);
+							// A new folder is empty until indexed; start right away with the visible, stoppable reindex.
+							void handleReindexFolder(folder.id);
 						}}
 					/>
 				</DialogContent>

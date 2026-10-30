@@ -61,6 +61,8 @@ Open `http://localhost:5173`. The local API uses `http://localhost:4000` by defa
 
 Set `VITE_PORT` and `API_PORT` to use different ports. Development fails when a requested port is occupied. The supervisor allows up to two minutes for each server to become ready and stops both processes if either fails. Bun watches imported backend modules; Vite serves HMR on its frontend port.
 
+Development never opens the personal `db.sqlite` by default. `dev:full` and `dev:server:hot` use a disposable database at `.scratch/dev/media-manager.dev.sqlite` and create or upgrade its schema on start. Set `MEDIA_MANAGER_USE_REAL_DB=1` to open `db.sqlite` on purpose. Any other `DATABASE_URL` is used as given and migrated. In development, backups default to `%LOCALAPPDATA%/MediaManagerDev/backups`; set `MEDIA_MANAGER_BACKUP_DIR` to change it. `bun run test:e2e` always starts on a new database and media root in `.scratch/e2e-run`, which is wiped on every start, and it never reuses a running dev server.
+
 Copy `.env.example` when you need to customize ports, the database path, CORS, media limits, or logging. Do not point tests at a personal database. `bun run test` creates and removes isolated SQLite databases automatically.
 
 ## Development commands

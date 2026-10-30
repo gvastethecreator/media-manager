@@ -36,10 +36,11 @@ export function CollectionCard({
 	showEntitiesCount = true,
 	showImagesCount = true,
 }: CollectionCardProps) {
+	// The list API returns live totals at the top level; `stats` is only present on detail payloads.
 	const stats = collection.stats || {};
 	const {
-		imageCount = 0,
-		videoCount = 0,
+		imageCount = collection.totalImages ?? 0,
+		videoCount = collection.totalVideos ?? 0,
 		albumCount = 0,
 		tagCount = 0,
 		characterCount = 0,

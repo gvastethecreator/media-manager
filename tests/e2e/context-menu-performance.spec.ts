@@ -3,6 +3,10 @@
  * @module tests/e2e/context-menu-performance
  */
 import { expect, test } from '@playwright/test';
+import { ensureCursedDump } from './fixtures/seed';
+
+// Every run starts on a new temporary library (scripts/e2e-dev-server.ts).
+test.beforeEach(async ({ page }) => ensureCursedDump(page));
 
 async function openContextMenuRobusto(page: any, locator: any) {
 	// Centrar mouse y abrir con click derecho; si falla, fallback con teclado (Shift+F10)

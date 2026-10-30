@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { defaultDevelopmentBackupDirectory, prepareDevelopmentDatabase } from './development-database.ts';
 import { createLocalSessionEnvironment } from './local-session-environment.js';
 
 const environment = createLocalSessionEnvironment();
@@ -84,6 +85,15 @@ try {
 	await assertPortAvailable(frontendUrl);
 } catch (error) {
 	console.error(`[DEV] Development port is unavailable: ${error.message}`);
+	process.exit(1);
+}
+try {
+	const database = await prepareDevelopmentDatabase(environment);
+	environment.DATABASE_URL = database.databaseUrl;
+	environment.MEDIA_MANAGER_BACKUP_DIR ||= defaultDevelopmentBackupDirectory(environment);
+	console.log(`[DEV] Database: ${database.description}`);
+} catch (error) {
+	console.error(`[DEV] Could not prepare the development database: ${error.message}`);
 	process.exit(1);
 }
 launch('scripts/dev-server-hot.js', 'SERVER');

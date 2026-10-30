@@ -51,8 +51,9 @@ export function AlbumCard({
 	tcgMode = false,
 }: AlbumCardProps) {
 	// Calcular valores derivados - usar stats en lugar de _count
-	const imagesCount = album.stats?.imageCount || 0;
-	const videosCount = album.stats?.videoCount || 0;
+	// The list API returns live totals at the top level; `stats` is only present on detail payloads.
+	const imagesCount = album.stats?.imageCount ?? album.totalImages ?? 0;
+	const videosCount = album.stats?.videoCount ?? album.totalVideos ?? 0;
 	const totalMedia = imagesCount + videosCount;
 
 	// Calcular total de entidades relacionadas - usar stats en lugar de _count

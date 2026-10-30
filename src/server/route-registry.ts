@@ -8,6 +8,7 @@ import { reindexIncrementalRouter } from './routes/api/reindex-incremental';
 import { reindexLogsRouter } from './routes/api/reindex-logs';
 import audioWaveformsRouter from './routes/audio-waveforms';
 import audiosEffectRouter from './routes/audios.effect';
+import backupsRouter from './routes/backups';
 import charactersEffectRouter from './routes/characters.effect';
 import collectionsEffectRouter from './routes/collections.effect';
 import conceptsEffectRouter from './routes/concepts.effect';
@@ -108,6 +109,7 @@ export function registerRoutes(app: Express, environment: Record<string, string 
 	}
 	app.use('/api/queue', queueRouter);
 	app.use('/api/system', systemRouter);
+	app.use('/api/backups', backupsRouter);
 	app.use('/api/reindex-logs', reindexLogsRouter);
 	app.use('/api/reindex', reindexIncrementalRouter);
 	app.use('/api/metadata-advanced', metadataAdvancedRouter);

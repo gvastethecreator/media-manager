@@ -130,8 +130,10 @@ describe('FAV-001 public cutover', () => {
 		);
 		expect(folderFilesStreamSource).not.toContain('item.isFavorite');
 		expect(imageLookupSource).not.toContain('image.isFavorite');
+		// Unified search maps every media type to its canonical favorite type and projects through one call.
+		expect(globalSearchSource).toContain('favoriteService.projectEntities(favoriteType, rows)');
 		for (const entityType of ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT']) {
-			expect(globalSearchSource).toContain(`favoriteService.projectEntities(FavoriteEntityType.${entityType}`);
+			expect(globalSearchSource).toContain(`favoriteType: FavoriteEntityType.${entityType} }`);
 		}
 	});
 

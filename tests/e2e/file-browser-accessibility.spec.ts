@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { ensureCursedDump } from './fixtures/seed';
+
+// Every run starts on a new temporary library (scripts/e2e-dev-server.ts).
+test.beforeEach(async ({ page }) => ensureCursedDump(page));
 
 // Aceptamos cualquiera de las clases de foco típicas: focus:ring-2 y/o ring-primary o ring-ring
 const RING_PRIMARY_REGEX = /(ring-primary|focus:ring-2|focus:ring-ring)/;

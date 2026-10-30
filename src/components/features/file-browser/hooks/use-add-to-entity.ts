@@ -6,6 +6,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query';
+import { navigationKeys } from '@/lib/api/navigation';
 import { useCallback } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
@@ -111,6 +112,7 @@ export function useAddToEntity() {
 
 			const invalidateRelevantQueries = async () => {
 				await Promise.allSettled([
+					queryClient.invalidateQueries({ queryKey: navigationKeys.all }),
 					queryClient.invalidateQueries({ queryKey: ['favorites'] }),
 					queryClient.invalidateQueries({ queryKey: ['albums'] }),
 					queryClient.invalidateQueries({ queryKey: ['collections'] }),

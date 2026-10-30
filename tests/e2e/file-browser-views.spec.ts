@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { ensureCursedDump } from './fixtures/seed';
+
+// Every run starts on a new temporary library (scripts/e2e-dev-server.ts).
+test.beforeEach(async ({ page }) => ensureCursedDump(page));
 
 // Objetivo: validar scroll e interactividad en todas las vistas del file-browser
 // Ruta base: /folders/cursed-dump (seed existente)

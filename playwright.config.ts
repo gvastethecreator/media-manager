@@ -10,9 +10,10 @@ export default defineConfig({
 	workers: process.env.CI ? 2 : undefined,
 	reporter: [['list']],
 	webServer: {
-		command: 'bun run dev:full',
+		// A fresh temporary database per run; never attach to a running dev server, which may hold db.sqlite.
+		command: 'bun scripts/e2e-dev-server.ts',
 		url: 'http://localhost:5173',
-		reuseExistingServer: true,
+		reuseExistingServer: false,
 		timeout: 120_000,
 	},
 	use: {

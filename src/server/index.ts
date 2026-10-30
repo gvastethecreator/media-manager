@@ -19,6 +19,7 @@ import {
 } from '@/runtime/http-limits';
 import { initializeFileLogging } from '@/lib/logger/init-file-logging';
 import { ensureDefaultProfile } from '@/lib/utils/profile/profile-utils';
+import { regeneratePlaceholderVideoThumbnails } from '@/services/thumbnail/video-placeholder-regeneration';
 import { reindexMonitor } from '@/lib/system/reindex-monitor';
 import { errorLogger, logError, logInfo, logWarning, requestLogger } from './middleware/logging';
 import { publicErrorHandler } from './middleware/public-error-handler';
@@ -122,6 +123,9 @@ server.listen(PORT, HOST, () => {
 	}
 	reindexMonitor.start();
 	initializeFileLogging();
+	void regeneratePlaceholderVideoThumbnails(app.locals.authorizedRootRegistry).catch((error) =>
+		logError(`Video placeholder regeneration failed: ${error instanceof Error ? error.message : String(error)}`)
+	);
 });
 
 server.once('error', (error) => {

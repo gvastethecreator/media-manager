@@ -52,7 +52,7 @@ export interface SearchServiceInterface {
 		type: 'all' | 'image' | 'video' | 'audio' | 'document',
 		limit: number,
 		offset: number
-	) => Effect.Effect<SearchResponse & { took: number; engine: string }, SearchFailed>;
+	) => Effect.Effect<SearchResponse & { took: number }, SearchFailed>;
 	readonly searchFilesFts: (
 		query: string,
 		limit: number,
@@ -89,7 +89,7 @@ export const SearchServiceLive = Layer.succeed(
 					const startTime = Date.now();
 					const searchResults = await performSearch(query, type, limit, offset);
 					const took = Date.now() - startTime;
-					return { ...searchResults, took, engine: 'like' };
+					return { ...searchResults, took };
 				},
 				catch: (error) =>
 					new SearchFailed({
@@ -178,7 +178,10 @@ router.get(
 			let took = 0;
 			let engine = 'like';
 			const scanTypes = searchType === 'all' ? (['image', 'video', 'audio', 'document'] as const) : [searchType];
+			// Authorization runs per item, so stop once the requested page plus one look-ahead item is known.
+			const needed = parsedOffset + parsedLimit + 1;
 			for (const scanType of scanTypes) {
+				if (authorizedResults.length >= needed) break;
 				let rawOffset = 0;
 				const chunkSize = 500;
 				while (true) {
@@ -200,14 +203,17 @@ router.get(
 					);
 					authorizedResults.push(...chunk.results.filter((_item, index) => decisions[index]));
 					rawOffset += chunk.results.length;
-					if (chunk.results.length < chunkSize) break;
+					if (chunk.results.length < chunkSize || authorizedResults.length >= needed) break;
 				}
 			}
+			const hasMore = authorizedResults.length >= needed;
 			return {
 				query: searchQuery,
 				type: searchType,
 				results: authorizedResults.slice(parsedOffset, parsedOffset + parsedLimit),
+				// A lower bound when hasMore is true: the scan stopped after the requested page.
 				total: authorizedResults.length,
+				hasMore,
 				took,
 				engine,
 			};
@@ -254,7 +260,7 @@ router.get(
 );
 
 /**
- * GET /search/fts - Búsqueda FTS5 sobre File
+ * GET /search/fts - Búsqueda FTS5 sobre Image, Video, Audio y Document
  */
 router.get(
 	'/fts',

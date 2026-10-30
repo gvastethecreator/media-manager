@@ -67,6 +67,22 @@ const FILES_FTS_SQL_HASHES = new Map([
 	['trigger:videos_au:Video', 'aab74af4a6d2730dbbd372eb388aa225dd402042a3a267a5d58173727f6517b7'],
 ]);
 
+// Current rowid-keyed files_fts triggers. The entity_id triggers above stay valid until the next runtime start replaces them.
+const FILES_FTS_ROWID_TRIGGER_HASHES = new Map([
+	['trigger:audios_ad:Audio', '0f48c576faa287a3c316babd92f0d83d442c9fec33f54599bb51057b202a3b7b'],
+	['trigger:audios_ai:Audio', '4860fc1a02c25e802e7833aacedc5c6ae9ecf2032f51a92fdfeebcc65c89594b'],
+	['trigger:audios_au:Audio', '78be32e8b93f5e1ce049bbc138d92014060932b1aacd72bc59ba6f36cc96d6dc'],
+	['trigger:documents_ad:Document', '9c10f3c665f943ebc1299253fcab4aa74afaa0c644ed413a99019f11bab771e4'],
+	['trigger:documents_ai:Document', 'f0af4ed41bbbce3086831b776f07cce20c58120c11190ef97097f9d9b4108c05'],
+	['trigger:documents_au:Document', 'a50f336b59b1d19f34b9487a03a82c35c0f5c55842ae1aeaaef7b43bd2af2815'],
+	['trigger:images_ad:Image', 'ea19c5f9f96890871f0af56c66a788f52f5c74586baeb38fdfbac1899b7d07b0'],
+	['trigger:images_ai:Image', 'f7c41d2a328efcf0ddb4420b0d8139edd5bdf4e13fc608deb2baf003a3b2d6b1'],
+	['trigger:images_au:Image', '655f2f8560f894cc2cde905b873e46d92438b8d4d94e0554c3faddd25de98dcc'],
+	['trigger:videos_ad:Video', 'e33e19f59dbe47a4e3c36dfadca1a4d9984e3420bb97ed7bc58f0a835aa8d637'],
+	['trigger:videos_ai:Video', 'b48ff9c0f38316f900335483eed496cc424d1304c8be1f41e1ee24961ca9bf43'],
+	['trigger:videos_au:Video', '217341f8a41b09946c30e6e25678d2ab6d9f55128730b5637a6317336a212be6'],
+]);
+
 export type SchemaObject = {
 	name: string;
 	sqlHash: string;
@@ -125,9 +141,11 @@ function hasValidFtsRoot(rows: SqliteSchemaRow[], name = 'media_fts'): boolean {
 }
 
 function isFtsExtension(row: SqliteSchemaRow, validFtsRoot: boolean, validFilesFtsRoot: boolean): boolean {
+	const key = `${row.type}:${row.name}:${row.tableName}`;
+	const sqlHash = hash(normalizeSql(row.sql));
 	if (
 		validFilesFtsRoot &&
-		FILES_FTS_SQL_HASHES.get(`${row.type}:${row.name}:${row.tableName}`) === hash(normalizeSql(row.sql))
+		(FILES_FTS_SQL_HASHES.get(key) === sqlHash || FILES_FTS_ROWID_TRIGGER_HASHES.get(key) === sqlHash)
 	)
 		return true;
 	if (!(validFtsRoot && FTS_EXTENSION_OBJECTS.has(`${row.type}:${row.name}:${row.tableName}`))) return false;

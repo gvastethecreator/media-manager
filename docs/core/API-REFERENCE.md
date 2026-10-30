@@ -24,6 +24,16 @@ Routes outside `/api`:
 
 Global `/api/stats/*` and `/api/system/stats` requests return `410` with `AUTHORIZED_SCOPE_REQUIRED`. Global aggregates remain unavailable until they can respect authorized media roots.
 
+### Database backups
+
+`backups.ts` runs the `db:backup` CLI (`scripts/db/safe-backup.ts`) in a child process. Backups go to `MEDIA_MANAGER_BACKUP_DIR`, or to a `backups` folder next to the SQLite file in `DATABASE_URL`. The directory must be outside the workspace. Only one create or restore runs at a time.
+
+- `GET /api/backups` returns `{ backups, operation }`. Each backup has `id` (file name), `byteSize`, `createdAt`, `sha256`, `restoreVerified`, `schemaVersion`, and `appVersion`. `operation` is the latest create or restore: `kind`, `status` (`running`, `succeeded`, `failed`), `backupId`, `restoredFile`, `message`, `startedAt`, and `finishedAt`.
+- `POST /api/backups` returns `202` and starts a verified backup of the live database. Poll `GET /api/backups` for the result.
+- `POST /api/backups/:id/restore` returns `202`. It verifies the backup again and writes a new file in the `restored` folder of the backup directory. It never overwrites a file or the live database. The `id` must be a listed backup file name: an invalid name returns `400` and an unknown one returns `404`. A running operation returns `409`.
+
+Restore does not switch the running app. To use the restored copy, stop the app and start it with `DATABASE_URL` pointing at that file. As an alternative, replace the library file with it while the app is stopped. Move the current file and its `-wal` and `-shm` files aside first.
+
 ## Folders
 
 Base: `/api/folders`
@@ -202,7 +212,7 @@ Base: `/api/search`
 - `GET /images`
 - `GET /fts`
 
-Search supports global search by query, image-specific search, and FTS search over files. The FTS response contains `items`, `total`, and `engine`. FTS results include a numeric `score` in ascending ranking order. `DISABLE_FTS5=1` selects the LIKE fallback; `SEARCH_FTS_REQUIRE=1` returns `503` with `required: true` when FTS is unavailable. Results remain filtered by root permissions.
+Search supports global search by query, image-specific search, and FTS search over images, videos, audio, and documents. The `files_fts` index is kept in sync by triggers and verified in the background at startup. Each query word matches as a prefix ("suns" finds "sunset"), and every word must match. `GET /` uses FTS when it is ready and LIKE otherwise, and reports which one in `engine`. It stops scanning once the requested page is filled: when `hasMore` is `true`, `total` is a lower bound. The FTS response contains `items`, `total`, and `engine`. FTS results include a numeric `score` in ascending ranking order. `DISABLE_FTS5=1` selects the LIKE fallback; `SEARCH_FTS_REQUIRE=1` returns `503` with `required: true` when FTS is unavailable. Results remain filtered by root permissions.
 
 ## Metadata and thumbnails
 

@@ -1,10 +1,15 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient } from '@tanstack/react-query';
 import { shouldRetryApiError } from '@/lib/api/client';
+import { navigationKeys } from '@/lib/api/navigation';
 import { serverLogger } from '@/lib/logger/server-logger';
 
 const _queryLogger = serverLogger.withContext('ReactQuery');
 
-export const queryClient = new QueryClient({
+export const queryClient: QueryClient = new QueryClient({
+	// Sidebar counters come from one cached navigation query; any settled mutation may change them.
+	mutationCache: new MutationCache({
+		onSettled: () => queryClient.invalidateQueries({ queryKey: navigationKeys.all }),
+	}),
 	defaultOptions: {
 		queries: {
 			staleTime: 1000 * 60, // 1 minuto

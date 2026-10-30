@@ -62,6 +62,7 @@ const toolingTestFiles = [
 	'scripts/db/upgrade.test.ts',
 	'scripts/db/reset.test.ts',
 	'scripts/db/backup-retention.test.ts',
+	'scripts/database-backups-http.test.ts',
 ];
 const requestedTestFiles = process.argv.slice(2);
 const selectedTestFiles = requestedTestFiles.length > 0 ? requestedTestFiles : toolingTestFiles;

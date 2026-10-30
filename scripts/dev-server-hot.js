@@ -10,6 +10,7 @@ import { spawn } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { defaultDevelopmentBackupDirectory, prepareDevelopmentDatabase } from './development-database.ts';
 import { createLocalSessionEnvironment } from './local-session-environment.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -76,6 +77,16 @@ if (process.env.MEDIA_MANAGER_ENV_PROBE === '1') {
 		})
 	);
 	process.exit(0);
+}
+
+try {
+	const database = await prepareDevelopmentDatabase(serverEnv);
+	serverEnv.DATABASE_URL = database.databaseUrl;
+	serverEnv.MEDIA_MANAGER_BACKUP_DIR ||= defaultDevelopmentBackupDirectory(serverEnv);
+	console.log(`Database: ${database.description}`);
+} catch (error) {
+	console.error(`Could not prepare the development database: ${error.message}`);
+	process.exit(1);
 }
 
 console.log(chalk.blue('🔧 Variables de entorno cargadas:'));

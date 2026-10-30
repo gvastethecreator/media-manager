@@ -45,6 +45,7 @@ async function detectSupport(client: any): Promise<boolean> {
 	}
 }
 
+// scripts/db/schema-fingerprint.ts pins this root SQL and the trigger SQL below by hash.
 const CREATE_TABLE = `CREATE VIRTUAL TABLE files_fts USING fts5(
   entity_id,
   entity_type,
@@ -54,194 +55,105 @@ const CREATE_TABLE = `CREATE VIRTUAL TABLE files_fts USING fts5(
   tokenize = 'unicode61 remove_diacritics 2'
 )`;
 
-const INSERT_INITIAL = `
-INSERT INTO files_fts(entity_id, entity_type, name, content, tags)
-SELECT 
-  id,
-  'image',
-  name,
-  (name || ' ' || path || ' ' || COALESCE(description, '')),
-  ''
-FROM Image
-UNION ALL
-SELECT 
-  id,
-  'video',
-  name,
-  (name || ' ' || path || ' ' || COALESCE(description, '')),
-  ''
-FROM Video
-UNION ALL
-SELECT 
-  id,
-  'audio',
-  name,
-  (name || ' ' || path || ' ' || COALESCE(title, '') || ' ' || COALESCE(artist, '') || ' ' || COALESCE(album, '')),
-  ''
-FROM Audio
-UNION ALL
-SELECT 
-  id,
-  'document',
-  name,
-  (name || ' ' || path || ' ' || COALESCE(title, '') || ' ' || COALESCE(author, '') || ' ' || COALESCE(subject, '') || ' ' || COALESCE(keywords, '')),
-  ''
-FROM Document
-`;
+/**
+ * Canonical media tables that feed files_fts. Each source owns one rowid slot,
+ * files_fts.rowid = source.rowid * 4 + slot, so triggers replace and delete by rowid
+ * instead of scanning the FTS content for entity_id.
+ */
+const FTS_SOURCES = [
+	{ table: 'Image', type: 'image', slot: 0, prefix: 'images', text: ['description'] },
+	{ table: 'Video', type: 'video', slot: 1, prefix: 'videos', text: ['description'] },
+	{ table: 'Audio', type: 'audio', slot: 2, prefix: 'audios', text: ['title', 'artist', 'album'] },
+	{
+		table: 'Document',
+		type: 'document',
+		slot: 3,
+		prefix: 'documents',
+		text: ['title', 'author', 'subject', 'keywords'],
+	},
+] as const;
 
-const TRIGGERS = `
--- Triggers para Image
-CREATE TRIGGER IF NOT EXISTS images_ai AFTER INSERT ON Image BEGIN
-  INSERT INTO files_fts(entity_id, entity_type, name, content, tags)
-  VALUES (
-    new.id,
-    'image',
-    new.name,
-    (new.name || ' ' || new.path || ' ' || COALESCE(new.description, '')),
-    ''
-  );
-END;
+type FtsSource = (typeof FTS_SOURCES)[number];
 
-CREATE TRIGGER IF NOT EXISTS images_ad AFTER DELETE ON Image BEGIN
-  DELETE FROM files_fts WHERE entity_id = old.id;
-END;
+/** files_fts rowid slot per media type; search maps hits back with `rowid / 4` where `rowid % 4 = slot`. */
+export const FTS_ROWID_SLOT = Object.fromEntries(FTS_SOURCES.map((source) => [source.type, source.slot])) as Record<
+	FtsSource['type'],
+	number
+>;
 
-CREATE TRIGGER IF NOT EXISTS images_au AFTER UPDATE ON Image BEGIN
-  UPDATE files_fts SET
-    name = new.name,
-    content = (new.name || ' ' || new.path || ' ' || COALESCE(new.description, '')),
-    tags = ''
-  WHERE entity_id = new.id;
-END;
-
--- Triggers para Video
-CREATE TRIGGER IF NOT EXISTS videos_ai AFTER INSERT ON Video BEGIN
-  INSERT INTO files_fts(entity_id, entity_type, name, content, tags)
-  VALUES (
-    new.id,
-    'video',
-    new.name,
-    (new.name || ' ' || new.path || ' ' || COALESCE(new.description, '')),
-    ''
-  );
-END;
-
-CREATE TRIGGER IF NOT EXISTS videos_ad AFTER DELETE ON Video BEGIN
-  DELETE FROM files_fts WHERE entity_id = old.id;
-END;
-
-CREATE TRIGGER IF NOT EXISTS videos_au AFTER UPDATE ON Video BEGIN
-  UPDATE files_fts SET
-    name = new.name,
-    content = (new.name || ' ' || new.path || ' ' || COALESCE(new.description, '')),
-    tags = ''
-  WHERE entity_id = new.id;
-END;
-
--- Triggers para Audio
-CREATE TRIGGER IF NOT EXISTS audios_ai AFTER INSERT ON Audio BEGIN
-  INSERT INTO files_fts(entity_id, entity_type, name, content, tags)
-  VALUES (
-    new.id,
-    'audio',
-    new.name,
-    (new.name || ' ' || new.path || ' ' || COALESCE(new.title, '') || ' ' || COALESCE(new.artist, '') || ' ' || COALESCE(new.album, '')),
-    ''
-  );
-END;
-
-CREATE TRIGGER IF NOT EXISTS audios_ad AFTER DELETE ON Audio BEGIN
-  DELETE FROM files_fts WHERE entity_id = old.id;
-END;
-
-CREATE TRIGGER IF NOT EXISTS audios_au AFTER UPDATE ON Audio BEGIN
-  UPDATE files_fts SET
-    name = new.name,
-    content = (new.name || ' ' || new.path || ' ' || COALESCE(new.title, '') || ' ' || COALESCE(new.artist, '') || ' ' || COALESCE(new.album, '')),
-    tags = ''
-  WHERE entity_id = new.id;
-END;
-
--- Triggers para Document
-CREATE TRIGGER IF NOT EXISTS documents_ai AFTER INSERT ON Document BEGIN
-  INSERT INTO files_fts(entity_id, entity_type, name, content, tags)
-  VALUES (
-    new.id,
-    'document',
-    new.name,
-    (new.name || ' ' || new.path || ' ' || COALESCE(new.title, '') || ' ' || COALESCE(new.author, '') || ' ' || COALESCE(new.subject, '') || ' ' || COALESCE(new.keywords, '')),
-    ''
-  );
-END;
-
-CREATE TRIGGER IF NOT EXISTS documents_ad AFTER DELETE ON Document BEGIN
-  DELETE FROM files_fts WHERE entity_id = old.id;
-END;
-
-CREATE TRIGGER IF NOT EXISTS documents_au AFTER UPDATE ON Document BEGIN
-  UPDATE files_fts SET
-    name = new.name,
-    content = (new.name || ' ' || new.path || ' ' || COALESCE(new.title, '') || ' ' || COALESCE(new.author, '') || ' ' || COALESCE(new.subject, '') || ' ' || COALESCE(new.keywords, '')),
-    tags = ''
-  WHERE entity_id = new.id;
-END;
-`;
-
-async function tableExists(): Promise<boolean> {
-	const client = getDbClient();
-	if (!client) {
-		return false;
-	}
-	try {
-		const res = await client.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='files_fts'");
-		return res.rows.length > 0;
-	} catch (e) {
-		return false;
-	}
+function contentSql(source: FtsSource, row: string) {
+	return [`${row}.name`, `${row}.path`, ...source.text.map((column) => `COALESCE(${row}.${column}, '')`)].join(
+		" || ' ' || "
+	);
 }
 
-function buildBackfillFn(client: any) {
-	return async function backfillIfNeeded() {
-		try {
-			// Contar registros en todas las tablas de entidades
-			const countImages = await client.execute('SELECT COUNT(1) FROM Image');
-			const countVideos = await client.execute('SELECT COUNT(1) FROM Video');
-			const countAudios = await client.execute('SELECT COUNT(1) FROM Audio');
-			const countDocuments = await client.execute('SELECT COUNT(1) FROM Document');
-			const countFts = await client.execute('SELECT COUNT(1) FROM files_fts');
-
-			const totalImages = Number(countImages.rows?.[0]?.[0] || 0);
-			const totalVideos = Number(countVideos.rows?.[0]?.[0] || 0);
-			const totalAudios = Number(countAudios.rows?.[0]?.[0] || 0);
-			const totalDocuments = Number(countDocuments.rows?.[0]?.[0] || 0);
-			const totalFiles = totalImages + totalVideos + totalAudios + totalDocuments;
-			const totalFts = Number(countFts.rows?.[0]?.[0] || 0);
-
-			if (totalFts < totalFiles) {
-				log.info('Backfill incremental FTS5', {
-					totalImages,
-					totalVideos,
-					totalAudios,
-					totalDocuments,
-					totalFiles,
-					totalFts,
-				});
-				await client.execute('DELETE FROM files_fts'); // Limpiar antes de re-poblar
-				await client.execute(INSERT_INITIAL);
-			}
-		} catch (e) {
-			log.warn('Error en backfill incremental FTS5', e);
-		}
-	};
+function upsertSql(source: FtsSource) {
+	return `INSERT OR REPLACE INTO files_fts(rowid, entity_id, entity_type, name, content, tags) VALUES (new.rowid * 4 + ${source.slot}, new.id, '${source.type}', new.name, ${contentSql(source, 'new')}, '')`;
 }
 
-async function createAndSeed(client: any) {
-	await client.execute(CREATE_TABLE);
-	await client.execute(INSERT_INITIAL);
-	await client.executeMultiple(TRIGGERS);
-	supported = true;
-	initialized = true;
-	log.info('FTS5 inicializado');
+const FTS_TRIGGERS = FTS_SOURCES.flatMap((source) => [
+	{
+		name: `${source.prefix}_ai`,
+		sql: `CREATE TRIGGER ${source.prefix}_ai AFTER INSERT ON ${source.table} BEGIN ${upsertSql(source)}; END`,
+	},
+	{
+		name: `${source.prefix}_au`,
+		sql: `CREATE TRIGGER ${source.prefix}_au AFTER UPDATE OF id, name, path, ${source.text.join(', ')} ON ${source.table} BEGIN ${upsertSql(source)}; END`,
+	},
+	{
+		name: `${source.prefix}_ad`,
+		sql: `CREATE TRIGGER ${source.prefix}_ad AFTER DELETE ON ${source.table} BEGIN DELETE FROM files_fts WHERE rowid = old.rowid * 4 + ${source.slot}; END`,
+	},
+]);
+
+const REBUILD = [
+	'DELETE FROM files_fts',
+	...FTS_SOURCES.map(
+		(source) =>
+			`INSERT INTO files_fts(rowid, entity_id, entity_type, name, content, tags) SELECT rowid * 4 + ${source.slot}, id, '${source.type}', name, ${contentSql(source, source.table)}, '' FROM ${source.table}`
+	),
+];
+
+// In sync when every source row has its rowid-slot entry with the same id and nothing else is indexed.
+const SYNC_CHECK = `SELECT
+  (SELECT COUNT(1) FROM files_fts),
+  ${FTS_SOURCES.map((source) => `(SELECT COUNT(1) FROM ${source.table})`).join(' + ')},
+  ${FTS_SOURCES.map((source) => `(SELECT COUNT(1) FROM ${source.table} s JOIN files_fts f ON f.rowid = s.rowid * 4 + ${source.slot} AND f.entity_id = s.id)`).join(' + ')}`;
+
+function normalizeSql(sql: unknown) {
+	return String(sql ?? '')
+		.replaceAll(/\s+/g, ' ')
+		.trim();
+}
+
+/**
+ * Idempotent startup sync: create the index, replace triggers whose SQL is not current
+ * (older entity_id triggers or historical media_fts feeders), and rebuild when the index drifted.
+ */
+async function syncIndex(client: any) {
+	const root = await client.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='files_fts'");
+	const triggers = await client.execute("SELECT name, sql FROM sqlite_master WHERE type='trigger'");
+	const installed = new Map(triggers.rows.map((row: any) => [String(row[0]), normalizeSql(row[1])]));
+	let inSync =
+		root.rows.length > 0 && FTS_TRIGGERS.every((trigger) => installed.get(trigger.name) === normalizeSql(trigger.sql));
+	if (inSync) {
+		const check = await client.execute(SYNC_CHECK);
+		const [indexed, sources, aligned] = Array.from(check.rows[0] as ArrayLike<unknown>, Number);
+		inSync = indexed === sources && aligned === sources;
+	}
+	if (inSync) return;
+
+	const started = performance.now();
+	await client.batch(
+		[
+			...(root.rows.length > 0 ? [] : [CREATE_TABLE]),
+			...FTS_TRIGGERS.map((trigger) => `DROP TRIGGER IF EXISTS ${trigger.name}`),
+			...FTS_TRIGGERS.map((trigger) => trigger.sql),
+			...REBUILD,
+		],
+		'write'
+	);
+	log.info('FTS5 index rebuilt', { ms: Math.round(performance.now() - started) });
 }
 
 function handleInitError(e: any) {
@@ -258,37 +170,26 @@ function handleInitError(e: any) {
 	}
 }
 
-async function initializeFts5({ backfill = false } = {}) {
+async function initializeFts5() {
 	const client = getDbClient();
-	if (!client) {
+	if (!client || initialized) {
 		return;
 	}
-	if (initialized) {
-		return;
-	}
-	const ok = await detectSupport(client);
-	if (!ok) {
+	if (!(await detectSupport(client))) {
 		initialized = true;
 		return;
 	}
 	try {
-		if (await tableExists()) {
-			await client.executeMultiple(TRIGGERS);
-			if (backfill) {
-				await buildBackfillFn(client)();
-			}
-			supported = true;
-			initialized = true;
-			return;
-		}
-		await createAndSeed(client);
+		await syncIndex(client);
+		supported = true;
+		initialized = true;
 	} catch (e) {
 		handleInitError(e);
 	}
 }
 
-export async function ensureFts5Ready(options = { backfill: false }) {
-	if (!initialization) initialization = initializeFts5(options);
+export async function ensureFts5Ready() {
+	if (!initialization) initialization = initializeFts5();
 	await initialization;
 }
 

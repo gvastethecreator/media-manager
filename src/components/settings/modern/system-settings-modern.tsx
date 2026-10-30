@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { useRepairSystem, useSystemStats, useSystemVersion } from '@/lib/api/system';
 import { toastService } from '@/lib/ui/toast';
 import { cn } from '@/lib/utils';
+import { DatabaseBackupsPanel } from './database-backups-panel';
 import {
 	BentoGrid,
 	SettingsCard,
@@ -358,6 +359,10 @@ export function SystemSettingsModern() {
 							</div>
 						</CollapsibleContent>
 					</Collapsible>
+				</div>
+
+				<div className="md:col-span-2 xl:col-span-4" id="system-backups">
+					<DatabaseBackupsPanel />
 				</div>
 
 				{/* System Info Card */}

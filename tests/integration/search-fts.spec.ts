@@ -7,7 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { db, ensureDatabaseReady } from '@/lib/drizzle';
 import { ensureFts5Ready } from '@/lib/drizzle/fts5';
-import { files, folders, images } from '@/lib/drizzle/schema';
+import { folders, images } from '@/lib/drizzle/schema';
 import searchRouter from '@/server/routes/search.effect';
 import { createAuthorizedRootRegistry } from '@/server/security/authorized-roots';
 
@@ -32,13 +32,11 @@ beforeAll(async () => {
 		await writeFile(path, 'fixture');
 		const shared = { id, name, path, folderId, size: 7, hash: String(index + 1).repeat(64) };
 		await db.insert(images).values({ ...shared, width: 1, height: 1 });
-		await db.insert(files).values({ ...shared, mimeType: 'image/png', extension: '.png', fileType: 'image' });
 	}
 	await Promise.all([ensureFts5Ready(), ensureFts5Ready()]);
 });
 
 afterAll(async () => {
-	await db.delete(files).where(inArray(files.id, ids));
 	await db.delete(images).where(inArray(images.id, ids));
 	await db.delete(folders).where(eq(folders.id, folderId));
 	if (directory) await rm(directory, { recursive: true, force: true });
@@ -59,6 +57,10 @@ it('returns seeded matches with finite scores in FTS ranking order', async () =>
 	expect(updated.status).toBe(200);
 	expect(updated.body.engine).toBe('fts5');
 	expect(updated.body.items.map((item: { id: string }) => item.id)).toEqual([ids[0]]);
+	const unified = await request(app).get('/api/search').query({ q: 'cleanupneb' });
+	expect(unified.status).toBe(200);
+	expect(unified.body.engine).toBe('fts5');
+	expect(unified.body.results.map((item: { data: { id: string } }) => item.data.id).sort()).toEqual([...ids].sort());
 });
 
 it('keeps the same matches through the explicit LIKE fallback and fails when FTS is required', async () => {
@@ -68,6 +70,9 @@ it('keeps the same matches through the explicit LIKE fallback and fails when FTS
 	expect(response.body.engine).toBe('like');
 	expect(response.body.total).toBe(2);
 	expect(response.body.items.map((item: { id: string }) => item.id).sort()).toEqual([...ids].sort());
+	const unified = await request(app).get('/api/search').query({ q: 'cleanupneb' });
+	expect(unified.body.engine).toBe('like');
+	expect(unified.body.results.map((item: { data: { id: string } }) => item.data.id).sort()).toEqual([...ids].sort());
 	vi.stubEnv('SEARCH_FTS_REQUIRE', '1');
 	const required = await request(app).get('/api/search/fts').query({ q: 'cleanupnebula' });
 	expect(required.status).toBe(503);

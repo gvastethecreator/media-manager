@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { DEVELOPMENT_DATABASE_PATH, REAL_DATABASE_PATH, selectDevelopmentDatabase } from './development-database';
 
 describe('development server environment precedence', () => {
 	it('keeps explicit supervisor variables above repository env files', async () => {
@@ -48,5 +50,20 @@ describe('development server environment precedence', () => {
 		const source = await readFile(resolve(import.meta.dir, 'write-extraresources-inventory.ts'), 'utf8');
 		expect(source).toContain('SQLite file is not allowed in extraResources');
 		expect(source).not.toContain('db.sqlite');
+	});
+});
+
+describe('development database selection', () => {
+	it('never opens the personal db.sqlite without the explicit flag', () => {
+		const developmentUrl = pathToFileURL(DEVELOPMENT_DATABASE_PATH).href;
+		for (const DATABASE_URL of ['file:./db.sqlite', pathToFileURL(REAL_DATABASE_PATH).href, undefined]) {
+			expect(selectDevelopmentDatabase({ DATABASE_URL })).toEqual({ databaseUrl: developmentUrl, kind: 'development' });
+			expect(selectDevelopmentDatabase({ DATABASE_URL, MEDIA_MANAGER_USE_REAL_DB: 'true' }).kind).toBe('development');
+		}
+		expect(selectDevelopmentDatabase({ DATABASE_URL: 'file:./db.sqlite', MEDIA_MANAGER_USE_REAL_DB: '1' })).toEqual({
+			databaseUrl: 'file:./db.sqlite',
+			kind: 'real',
+		});
+		expect(selectDevelopmentDatabase({ DATABASE_URL: 'file:./scratch.sqlite' }).kind).toBe('custom');
 	});
 });

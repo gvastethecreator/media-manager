@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { ensureCursedDump } from './fixtures/seed';
+
+// Every run starts on a new temporary library (scripts/e2e-dev-server.ts).
+test.beforeEach(async ({ page }) => ensureCursedDump(page));
 
 test('Add image to character flow', async ({ page }) => {
 	// 1. Crear un personaje de prueba
