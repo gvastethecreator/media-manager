@@ -127,7 +127,8 @@ export default defineConfig({
 	},
 	preview: {
 		host: viteHost,
-		port: 4173,
+		port: 20111,
+		strictPort: true,
 	},
 	build: {
 		outDir: 'dist/client',
