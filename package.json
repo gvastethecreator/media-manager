@@ -171,7 +171,7 @@
 		"@vitest/coverage-v8": "5.0.0",
 		"dotenv": "^17.4.2",
 		"drizzle-kit": "^0.31.10",
-		"electron": "^44.3.0",
+		"electron": "^45.6.1",
 		"glob": "^13.0.6",
 		"jsdom": "^30.0.1",
 		"node-mocks-http": "^1.18.1",
