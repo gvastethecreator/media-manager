@@ -106,7 +106,7 @@
 		"@tanstack/react-query": "^5.102.8",
 		"@tanstack/react-query-devtools": "^5.102.8",
 		"@tanstack/react-virtual": "^3.14.11",
-		"@xyflow/react": "^12.11.6",
+		"@xyflow/react": "^13.0.3",
 		"chalk": "^6.0.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
