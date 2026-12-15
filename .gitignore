@@ -106,12 +106,6 @@ db.sqlite-wal
 .idea/
 .code-review-graph/
 
-# code map generation scratch
-/docs/codemap/.review/
-/docs/codemap/.staging/
-/docs/codemap/.publication/
-/docs/codemap/.publisher.lock
-
 # windows reserved names
 nul
 con

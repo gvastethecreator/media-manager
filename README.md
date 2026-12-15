@@ -113,7 +113,6 @@ Start with these references when you change a major subsystem:
 - [`docs/core/API-REFERENCE.md`](docs/core/API-REFERENCE.md)
 - [`docs/core/STYLES-AND-THEMES-GUIDE.md`](docs/core/STYLES-AND-THEMES-GUIDE.md)
 - [Service boundaries and indexing](src/services/README.md)
-- [Generated code map](docs/codemap/codemap.md)
 
 ## Security and data boundaries
 
