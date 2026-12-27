@@ -6,7 +6,7 @@
   "scripts": {
     "start": "bun src/server/main.ts",
     "build": "bun run src/build.ts",
-    "check": "oxfmt --check src docs/index.html docs/es/index.html docs/site.js docs/site.css package.json tsconfig.json && oxlint src docs/site.js && tsc --noEmit",
+    "check": "oxfmt --check src package.json tsconfig.json && oxlint src && tsc --noEmit",
     "test": "bun test src",
     "verify": "bun run check && bun run test && bun run build"
   },

@@ -1,12 +1,14 @@
 # Media Manager
 
+[Try the interactive demo](https://media-manager.gvaste.dev/) · [Download for Windows x64](https://github.com/gvastethecreator/media-manager/releases/download/v0.1.0/media-manager-0.1.0-windows-x64.zip)
+
 Open a folder and see the whole collection on one table. Type a few words from a filename, a note or a generation prompt. As the results narrow, each picture gets more space.
 
 ![Illustrations grouped by folder on the table](docs/assets/table.webp)
 
 ## Download
 
-For Windows x64, look for `media-manager-0.1.0-windows-x64.zip` and its `.sha256` file in GitHub Releases. If the release isn't available yet, [build from source](#build-from-source).
+Download [Media Manager 0.1.0 for Windows x64](https://github.com/gvastethecreator/media-manager/releases/download/v0.1.0/media-manager-0.1.0-windows-x64.zip) and its [SHA-256 checksum](https://github.com/gvastethecreator/media-manager/releases/download/v0.1.0/media-manager-0.1.0-windows-x64.zip.sha256), or [build from source](#build-from-source).
 
 Compare the hash below with the one in the downloaded `.sha256` file before extracting the ZIP.
 
@@ -70,6 +72,6 @@ bun run test
 bun run build
 ```
 
-The website lives in `docs/` with English and Spanish pages. Its screenshots use generated sample files.
+The screenshots and demo use generated sample files.
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt) · [Security](SECURITY.md)
