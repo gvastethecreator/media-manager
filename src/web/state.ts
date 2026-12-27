@@ -102,7 +102,7 @@ export function key(event: KeyboardEvent) {
 	}
 	if (ui.sheet && k === "Tab") {
 		const nodes = Array.from(
-			document.querySelectorAll<HTMLElement>("#sheet button:enabled,#sheet input,#sheet textarea"),
+			document.querySelectorAll<HTMLElement>("#sheet button:enabled,#sheet input,#sheet textarea,#sheet a[href]"),
 		);
 		const index = nodes.indexOf(document.activeElement as HTMLElement);
 		event.preventDefault();

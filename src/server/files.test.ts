@@ -1,4 +1,6 @@
 import { serve } from "./routes";
+import { bundle } from "./main";
+import { NOTICES_PATH } from "../notices";
 import { test, expect } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -77,6 +79,22 @@ test("only this window can change the open folder", async () => {
 			headers: { Origin: "https://example.org" },
 		});
 		expect(response.status).toBe(403);
+	} finally {
+		await server.stop(true);
+	}
+});
+
+test("bundled third-party notices match the repository file and serve cleanly", async () => {
+	const assets = await bundle();
+	const served = await assets.get("/THIRD_PARTY_NOTICES.txt")?.text();
+	if (!served) throw new Error("Missing bundled THIRD_PARTY_NOTICES.txt");
+	expect(readFileSync(NOTICES_PATH, "utf8").replace(/\r\n?/g, "\n")).toBe(served);
+	const server = serve(assets, 0);
+	try {
+		const response = await fetch(new URL("/THIRD_PARTY_NOTICES.txt", server.url));
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toContain("text/plain");
+		expect(await response.text()).toBe(served);
 	} finally {
 		await server.stop(true);
 	}

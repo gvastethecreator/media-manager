@@ -4,9 +4,23 @@ Open a folder and see the whole collection on one table. Type a few words from a
 
 ![Illustrations grouped by folder on the table](docs/assets/table.webp)
 
+## Download
+
+For Windows x64, look for `media-manager-0.1.0-windows-x64.zip` and its `.sha256` file in GitHub Releases. If the release isn't available yet, [build from source](#build-from-source).
+
+Compare the hash below with the one in the downloaded `.sha256` file before extracting the ZIP.
+
+```powershell
+Get-FileHash .\media-manager-0.1.0-windows-x64.zip -Algorithm SHA256
+```
+
+The executable is unsigned. Windows SmartScreen may show “Windows protected your PC” or block the app.
+
+The ZIP contains `media-manager.exe`, `LICENSE` and `THIRD_PARTY_NOTICES.txt`. You can also open the notices from **Keys** (`?`) in the app.
+
 ## Open a folder
 
-Build from source below (`dist/media-manager.exe` on Windows) or start the server directly with Bun. When running `media-manager.exe` on Windows, keep its console open while you work. The table opens in your browser at `http://127.0.0.1:48400`. Click **Open a folder** and paste the path or browse to it. The app reads subfolders in place and watches for changes. You can start searching while it reads.
+Unzip the Windows package into any folder and run `media-manager.exe`, or start the server from source with Bun. When running `media-manager.exe` on Windows, keep its console open while you work. The table opens in your browser at `http://127.0.0.1:48400`. Click **Open a folder** and paste the path or browse to it. The app reads subfolders in place and watches for changes. You can start searching while it reads.
 
 Use the folder labels, colors, months and **Narrow by** suggestions to refine a search. Select **Run** to compare variations. Use the wheel or pinch to zoom. Click an image to see its prompt, model and seed when available.
 
@@ -41,7 +55,7 @@ The browser handles clip and sound playback, PDF pages and self-contained 3D mod
 
 ## Build from source
 
-Use Bun 1.5.0. Run the build on the target operating system. On Windows the result is a single file in `dist/media-manager.exe`.
+Use Bun 1.5.0. Run the build on the target operating system. On Windows, the build writes the executable, ZIP and separate SHA-256 file to `dist/`. It also regenerates `THIRD_PARTY_NOTICES.txt` from the installed packages and the runtime notices in `licenses/`.
 
 ```sh
 bun install --frozen-lockfile
@@ -58,4 +72,4 @@ bun run build
 
 The website lives in `docs/` with English and Spanish pages. Its screenshots use generated sample files.
 
-[MIT license](LICENSE)
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt) · [Security](SECURITY.md)

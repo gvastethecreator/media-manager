@@ -944,6 +944,21 @@ dd {
 	color: var(--dim);
 	margin: 12px 0 22px;
 }
+.about {
+	margin-top: 24px;
+	padding-top: 14px;
+	border-top: 1px solid var(--line);
+	font-size: 14px;
+}
+.about a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	text-decoration-color: #4a4a4a;
+}
+.about a:hover {
+	color: #fff;
+}
 #strip {
 	display: flex;
 	flex-wrap: wrap;

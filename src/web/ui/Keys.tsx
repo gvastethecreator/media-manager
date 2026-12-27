@@ -1,4 +1,5 @@
 import { Close } from "./OpenFolder";
+declare const __APP_VERSION__: string;
 export function Keys() {
 	const keys = [
 		["/", "Type what you remember"],
@@ -34,6 +35,12 @@ export function Keys() {
 			</dl>
 			<p className="soft">
 				Your marks are saved as you make them. Only Take can move files or send them to the Recycle Bin.
+			</p>
+			<p className="soft about">
+				Media Manager {__APP_VERSION__} · MIT License ·{" "}
+				<a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">
+					Third-party notices
+				</a>
 			</p>
 		</>
 	);
