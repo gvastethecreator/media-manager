@@ -1,0 +1,31 @@
+{
+  "name": "media-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server/main.ts",
+    "build": "bun run src/build.ts",
+    "check": "oxfmt --check src docs/index.html docs/es/index.html docs/site.js docs/site.css package.json tsconfig.json && oxlint src docs/site.js && tsc --noEmit",
+    "test": "bun test src",
+    "verify": "bun run check && bun run test && bun run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "mediabunny": "1.66.8",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "trayserve": "^0.1.4",
+    "typescript": "7.1.2"
+  },
+  "packageManager": "bun@1.5.0"
+}
